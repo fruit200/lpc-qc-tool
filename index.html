@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LPC 录音质检 & 通话总结工具 v2.0</title>
+<style>
+:root {
+  --primary: #4f46e5; --primary-light: #eef2ff;
+  --success: #059669; --success-light: #d1fae5;
+  --warning: #d97706; --warning-light: #fef3c7;
+  --danger: #dc2626; --danger-light: #fee2e2;
+  --info: #0284c7; --info-light: #e0f2fe;
+  --g50:#f9fafb;--g100:#f3f4f6;--g200:#e5e7eb;--g300:#d1d5db;--g400:#9ca3af;--g500:#6b7280;--g600:#4b5563;--g700:#374151;--g800:#1f2937;--g900:#111827;
+  --r:8px; --sh: 0 1px 3px rgba(0,0,0,.1);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--g50);color:var(--g800);line-height:1.6;font-size:14px}
+
+/* Header */
+.hdr{background:#fff;border-bottom:1px solid var(--g200);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.hdr h1{font-size:18px;font-weight:700;color:var(--primary)}
+.hdr .sub{font-size:12px;color:var(--g400);margin-left:10px}
+.hdr-acts{display:flex;gap:8px}
+
+/* Layout */
+.wrap{max-width:1440px;margin:0 auto;padding:20px 24px}
+.grid{display:grid;grid-template-columns:340px 1fr;gap:20px}
+@media(max-width:960px){.grid{grid-template-columns:1fr}}
+
+/* Card */
+.cd{background:#fff;border:1px solid var(--g200);border-radius:var(--r);box-shadow:var(--sh)}
+.cd-h{padding:12px 16px;border-bottom:1px solid var(--g100);display:flex;align-items:center;justify-content:space-between}
+.cd-h h2{font-size:14px;font-weight:600}
+.cd-b{padding:16px}
+
+/* Buttons */
+.btn{padding:5px 12px;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid transparent;transition:.15s;display:inline-flex;align-items:center;gap:4px}
+.btn-p{background:var(--primary);color:#fff}.btn-p:hover{background:#4338ca}
+.btn-s{background:var(--success);color:#fff}.btn-s:hover{background:#047857}
+.btn-o{background:#fff;border-color:var(--g300);color:var(--g700)}.btn-o:hover{background:var(--g50)}
+.btn-d{background:var(--danger);color:#fff}
+.btn-sm{padding:3px 8px;font-size:11px}
+.btn-run{padding:8px 28px;font-size:14px;font-weight:600}
+
+/* Form */
+input,select,textarea{font-size:13px;padding:6px 10px;border:1px solid var(--g300);border-radius:6px;outline:none;font-family:inherit}
+input:focus,select:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(79,70,229,.1)}
+
+/* Rule items */
+.ri{display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--g50);border-radius:5px;margin-bottom:4px;font-size:12px;transition:.15s}
+.ri:hover{background:var(--g100)}
+.ri .rt{font-size:10px;padding:1px 5px;border-radius:3px;font-weight:600;white-space:nowrap}
+.rt.t{background:var(--primary-light);color:var(--primary)}
+.rt.f{background:var(--danger-light);color:var(--danger)}
+.rt.a{background:var(--warning-light);color:var(--warning)}
+.ri .rx{flex:1}
+.ri .del{opacity:0;cursor:pointer;color:var(--g400);font-size:14px}.ri:hover .del{opacity:1}.ri:hover .del:hover{color:var(--danger)}
+
+/* Template tags */
+.tpl{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tpl-t{padding:3px 10px;background:var(--g100);border-radius:14px;font-size:11px;cursor:pointer;transition:.15s}
+.tpl-t:hover{background:var(--primary-light);color:var(--primary)}
+.tpl-t.on{background:var(--primary);color:#fff}
+
+/* Textarea */
+.ta{width:100%;min-height:260px;font-size:12px;font-family:inherit;padding:10px;border:1px solid var(--g300);border-radius:var(--r);resize:vertical;line-height:1.7}
+.ta:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(79,70,229,.1)}
+.ta::placeholder{color:var(--g400)}
+
+/* Results */
+.res{display:none}.res.show{display:block}
+
+/* Score */
+.sc-card{display:flex;align-items:center;gap:20px;padding:16px;background:linear-gradient(135deg,#f0f0ff,#e8f4f8);border-radius:var(--r);margin-bottom:16px}
+.sc-circle{width:68px;height:68px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:#fff;flex-shrink:0}
+.sc-h{background:linear-gradient(135deg,#059669,#10b981)}
+.sc-m{background:linear-gradient(135deg,#d97706,#f59e0b)}
+.sc-l{background:linear-gradient(135deg,#dc2626,#ef4444)}
+
+/* Call flow */
+.flow{margin-bottom:16px}
+.flow-title{font-size:13px;font-weight:600;color:var(--g700);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.flow-step{display:flex;gap:10px;margin-bottom:2px;position:relative}
+.flow-line{width:20px;display:flex;flex-direction:column;align-items:center;flex-shrink:0}
+.flow-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.flow-dot.teacher{background:var(--primary)}
+.flow-dot.parent{background:var(--g400)}
+.flow-connector{width:2px;flex:1;min-height:8px;background:var(--g200)}
+.flow-body{flex:1;padding:4px 0 10px;font-size:12px}
+.flow-role{font-weight:600;font-size:11px;margin-bottom:2px}
+.flow-role.teacher{color:var(--primary)}
+.flow-role.parent{color:var(--g500)}
+.flow-text{color:var(--g600);line-height:1.5}
+.flow-tag{display:inline-block;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:500;margin-right:4px}
+.flow-tag.topic{background:var(--info-light);color:var(--info)}
+
+/* Coverage */
+.cov{margin-bottom:16px}
+.cov-item{display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-bottom:1px solid var(--g100);font-size:12px}
+.cov-item:last-child{border:none}
+.cov-icon{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0}
+.cov-pass{background:var(--success-light);color:var(--success)}
+.cov-fail{background:var(--danger-light);color:var(--danger)}
+.cov-ev{font-size:11px;color:var(--g500);margin-top:2px}
+.cov-ev mark{background:#fef08a;padding:0 2px;border-radius:2px}
+
+/* Summary text */
+.sum-box{padding:14px;background:var(--g50);border-radius:var(--r);margin-bottom:16px;font-size:13px;line-height:1.8;color:var(--g700);border-left:3px solid var(--primary)}
+.sum-box b{color:var(--g800)}
+
+/* Stats */
+.stats{display:flex;gap:12px;margin-bottom:16px}
+.st{flex:1;padding:12px;background:#fff;border:1px solid var(--g200);border-radius:var(--r);text-align:center}
+.st-v{font-size:24px;font-weight:700;color:var(--primary)}
+.st-l{font-size:11px;color:var(--g500)}
+
+/* Batch table */
+.bt{width:100%;border-collapse:collapse;font-size:12px}
+.bt th{text-align:left;padding:8px 10px;background:var(--g50);font-weight:600;color:var(--g600);border-bottom:2px solid var(--g200);font-size:11px}
+.bt td{padding:8px 10px;border-bottom:1px solid var(--g100)}
+.bt tr:hover{background:var(--g50)}
+.badge{display:inline-block;padding:1px 7px;border-radius:10px;font-size:10px;font-weight:500}
+.badge-p{background:var(--success-light);color:var(--success)}
+.badge-w{background:var(--warning-light);color:var(--warning)}
+.badge-f{background:var(--danger-light);color:var(--danger)}
+
+/* Topic tags in summary */
+.topic-tags{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+.tg{padding:2px 8px;border-radius:4px;font-size:11px;font-weight:500}
+.tg-hit{background:var(--success-light);color:var(--success)}
+.tg-miss{background:var(--danger-light);color:var(--danger)}
+
+/* Section divider */
+.sec{margin-top:16px;padding-top:16px;border-top:1px solid var(--g200)}
+.sec-title{font-size:13px;font-weight:600;color:var(--g700);margin-bottom:10px}
+
+/* Red flag */
+.flag{display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--danger-light);border-radius:6px;margin-bottom:4px;font-size:12px;color:var(--danger)}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--g300);border-radius:3px}
+
+/* Add rule form */
+.arf{display:flex;gap:6px;align-items:center;padding:10px;background:var(--g50);border-radius:var(--r);margin-top:10px}
+.arf select{width:90px}
+.arf input{flex:1}
+
+/* Tab */
+.tabs{display:flex;border-bottom:2px solid var(--g100);margin-bottom:14px}
+.tab{padding:6px 14px;font-size:12px;font-weight:500;color:var(--g500);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:.2s}
+.tab:hover{color:var(--g700)}.tab.on{color:var(--primary);border-color:var(--primary)}
+.tab-c{display:none}.tab-c.on{display:block}
+
+/* Detail toggle */
+.det-toggle{text-align:center;padding:8px;cursor:pointer;color:var(--primary);font-size:12px;font-weight:500}
+.det-toggle:hover{background:var(--g50);border-radius:6px}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div style="display:flex;align-items:center">
+    <h1>LPC 录音质检 & 通话总结</h1>
+    <span class="sub">v2.0 - 真实格式解析 / 通话总结 / 覆盖度分析</span>
+  </div>
+  <div class="hdr-acts">
+    <button class="btn btn-o" onclick="loadDemo()">加载演示数据</button>
+    <button class="btn btn-o" onclick="exportCSV()">导出CSV</button>
+  </div>
+</div>
+
+<div class="wrap">
+<div class="grid">
+
+<!-- ===== Left Panel ===== -->
+<div>
+  <!-- Rules -->
+  <div class="cd">
+    <div class="cd-h"><h2>质检规则</h2><button class="btn btn-sm btn-o" onclick="rules=[];renderRules()">清空</button></div>
+    <div class="cd-b">
+      <div class="tpl">
+        <span class="tpl-t" onclick="loadTpl('full')">完整流程</span>
+        <span class="tpl-t" onclick="loadTpl('dig')">挖需专项</span>
+        <span class="tpl-t" onclick="loadTpl('conv')">转化专项</span>
+      </div>
+      <div id="ruleBox"></div>
+      <div class="arf">
+        <select id="rType"><option value="t">必说</option><option value="f">禁语</option><option value="a">动作</option></select>
+        <input id="rText" placeholder="关键词/动作描述" onkeydown="if(event.key==='Enter')addRule()">
+        <button class="btn btn-sm btn-p" onclick="addRule()">添加</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Topic config -->
+  <div class="cd" style="margin-top:14px">
+    <div class="cd-h"><h2>通话阶段定义</h2><button class="btn btn-sm btn-o" onclick="resetTopics()">恢复默认</button></div>
+    <div class="cd-b">
+      <div style="font-size:11px;color:var(--g500);margin-bottom:8px">定义通话中可能出现的阶段，系统自动检测每段对话属于哪个阶段。每行一个阶段，格式：阶段名|关键词1,关键词2,...</div>
+      <textarea id="topicConfig" style="width:100%;min-height:180px;font-size:11px;font-family:monospace;line-height:1.6" spellcheck="false"></textarea>
+    </div>
+  </div>
+
+  <!-- Role config -->
+  <div class="cd" style="margin-top:14px">
+    <div class="cd-h"><h2>角色识别</h2></div>
+    <div class="cd-b">
+      <div style="font-size:11px;color:var(--g500);margin-bottom:8px">系统自动从转写文本中识别说话人。设置老师和家长的标识关键词（逗号分隔）。</div>
+      <div style="display:flex;gap:8px;margin-bottom:6px;align-items:center">
+        <label style="font-size:12px;width:60px;flex-shrink:0">老师标识：</label>
+        <input id="tPat" value="王老师,李老师,张老师,老师" style="flex:1;font-size:12px">
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <label style="font-size:12px;width:60px;flex-shrink:0">家长标识：</label>
+        <input id="pPat" value="学生,家长" style="flex:1;font-size:12px">
+      </div>
+      <div style="font-size:10px;color:var(--g400);margin-top:6px">当前格式：时间戳→说话人名→内容，三行一组交替排列</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Right Panel ===== -->
+<div>
+  <!-- Input -->
+  <div class="cd">
+    <div class="cd-h">
+      <h2>对话文本</h2>
+      <div style="display:flex;gap:6px;align-items:center">
+        <label style="font-size:11px;color:var(--g500);display:flex;align-items:center;gap:3px"><input type="checkbox" id="batchCb"> 批量</label>
+        <button class="btn btn-sm btn-o" onclick="$('transcriptInput').value='';hideRes()">清空</button>
+      </div>
+    </div>
+    <div class="cd-b">
+      <div id="hintSingle" style="font-size:11px;color:var(--g500);margin-bottom:6px">粘贴从系统复制的转写文本（时间戳+说话人+内容格式）</div>
+      <div id="hintBatch" style="font-size:11px;color:var(--g500);margin-bottom:6px;display:none">多条录音用 <code>===</code>（三个等号独占一行）分隔</div>
+      <textarea class="ta" id="transcriptInput" placeholder="粘贴转写文本..."></textarea>
+      <div style="margin-top:10px;text-align:right">
+        <button class="btn btn-p btn-run" onclick="run()">开始分析</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div class="res" id="resPanel">
+    <div class="cd" style="margin-top:18px">
+      <div class="cd-h"><h2 id="resTitle">分析结果</h2></div>
+      <div class="cd-b" id="resBody"></div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /grid -->
+</div><!-- /wrap -->
+
+<script>
+const $=id=>document.getElementById(id);
+let rules=[], allResults=[], rid=0;
+
+// ==================== TOPICS (default) ====================
+const DEFAULT_TOPICS = `开场确认身份|喂,您好,请问,是.*家长,确认身份
+了解成绩情况|成绩,分数,考了多少,几分,多少分,成绩下降,掉了,退步
+了解学科薄弱|薄弱,弱,不好,哪块,阅读,完形,语法,单词,几何,代数,听力
+了解辅导经历|辅导班,补习,找过,上过课,培训,线上,线下
+了解学习态度|态度,想学,厌学,抵触,不想学,愿意,没信心,没自信
+分析学习问题|分析,原因,问题是,因为,需要多,积累,方法,习惯
+介绍课程|课程安排,家长会,第一节课,长期班,老师讲,清北,大招魔方,回放,直播
+转化引导|报名,价格,优惠,费用,免费,名额,规划,分班考,分班,保证,考多少
+后续跟进|加微信,打电话,联系,商量,明天,回头,准备好
+APP/工具引导|下载,APP,软件,魔方,大招,绑定,微信`;
+
+function getTopics(){
+  return $('topicConfig').value.split('\n').filter(l=>l.includes('|')).map(l=>{
+    const [name,kw]=l.split('|');
+    return {name:name.trim(), keywords:kw.split(',').map(s=>s.trim()).filter(Boolean)};
+  });
+}
+
+function resetTopics(){ $('topicConfig').value=DEFAULT_TOPICS; }
+
+// ==================== RULES ====================
+function addRule(){
+  const t=$('rType').value, txt=$('rText').value.trim();
+  if(!txt)return;
+  rules.push({id:++rid,type:t,text:txt});
+  renderRules(); $('rText').value=''; $('rText').focus();
+}
+function renderRules(){
+  const box=$('ruleBox');
+  if(!rules.length){box.innerHTML='<div style="text-align:center;padding:14px;color:var(--g400);font-size:12px">暂无规则</div>';return;}
+  const labels={t:'必说',f:'禁语',a:'动作'};
+  let h='';
+  rules.forEach(r=>{
+    h+=`<div class="ri"><span class="rt ${r.type}">${labels[r.type]}</span><span class="rx">${esc(r.text)}</span><span class="del" onclick="rules=rules.filter(x=>x.id!==${r.id});renderRules()">&times;</span></div>`;
+  });
+  box.innerHTML=h;
+}
+
+const TPLS={
+  full:[
+    {type:'t',text:'您好'},{type:'t',text:'成绩'},{type:'t',text:'薄弱'},
+    {type:'t',text:'长期班'},{type:'t',text:'家长会'},
+    {type:'a',text:'了解学习情况'},{type:'a',text:'推荐课程'},
+    {type:'a',text:'引导到课'},{type:'a',text:'报价/提及费用'},
+    {type:'f',text:'保证提分'},{type:'f',text:'作业帮'}
+  ],
+  dig:[
+    {type:'t',text:'薄弱'},{type:'t',text:'成绩'},{type:'t',text:'知识点'},
+    {type:'a',text:'询问具体困难'},{type:'a',text:'了解辅导班经历'},
+    {type:'a',text:'了解学习态度'},{type:'a',text:'分析问题原因'},
+    {type:'f',text:'保证提分'}
+  ],
+  conv:[
+    {type:'t',text:'长期班'},{type:'t',text:'优惠'},{type:'t',text:'名额'},
+    {type:'a',text:'明确报价'},{type:'a',text:'制造紧迫感'},
+    {type:'a',text:'处理异议'},{type:'a',text:'引导付款'},
+    {type:'f',text:'保证提分'},{type:'f',text:'作业帮'}
+  ]
+};
+function loadTpl(name){
+  if(rules.length&&!confirm('加载模板会覆盖当前规则，继续？'))return;
+  rules=TPLS[name].map(r=>({...r,id:++rid}));
+  renderRules();
+  document.querySelectorAll('.tpl-t').forEach(t=>t.classList.remove('on'));
+  event.target.classList.add('on');
+}
+
+// ==================== PARSER ====================
+function parseTranscript(text){
+  const lines=text.split('\n').map(l=>l.trim());
+  const tPats=$('tPat').value.split(',').map(s=>s.trim()).filter(Boolean);
+  const pPats=$('pPat').value.split(',').map(s=>s.trim()).filter(Boolean);
+
+  // Detect format: timestamp lines match YYYY-MM-DD HH:MM:SS
+  const tsRe=/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}$/;
+
+  const blocks=[];
+  let i=0;
+  while(i<lines.length){
+    // Try to find timestamp line
+    if(tsRe.test(lines[i])){
+      const ts=lines[i];
+      // Next line should be speaker
+      if(i+1<lines.length && !tsRe.test(lines[i+1])){
+        const speaker=lines[i+1];
+        // Collect content lines until next timestamp or end
+        let content='';
+        let j=i+2;
+        while(j<lines.length && !tsRe.test(lines[j])){
+          content+=(content?' ':'')+lines[j];
+          j++;
+        }
+        // Determine role
+        let role='unknown';
+        if(tPats.some(p=>speaker.includes(p))) role='teacher';
+        else if(pPats.some(p=>speaker.includes(p))) role='parent';
+
+        blocks.push({ts,speaker,role,content:content.trim()});
+        i=j;
+        continue;
+      }
+    }
+    i++;
+  }
+  return blocks;
+}
+
+// ==================== TOPIC DETECTION ====================
+function detectTopics(blocks){
+  const topics=getTopics();
+  const teacherBlocks=blocks.filter(b=>b.role==='teacher');
+  const detected=[];
+
+  teacherBlocks.forEach(b=>{
+    const matchedTopics=[];
+    topics.forEach(tp=>{
+      const hit=tp.keywords.some(kw=>{
+        try{return new RegExp(kw,'i').test(b.content)}catch(e){return b.content.includes(kw)}
+      });
+      if(hit) matchedTopics.push(tp.name);
+    });
+    b.topics=matchedTopics;
+  });
+
+  // Get unique topic sequence (in order of first appearance)
+  const topicOrder=[];
+  const topicSet=new Set();
+  teacherBlocks.forEach(b=>{
+    b.topics.forEach(t=>{
+      if(!topicSet.has(t)){topicSet.add(t);topicOrder.push(t);}
+    });
+  });
+
+  return {topicOrder, topicSet, teacherBlocks};
+}
+
+// ==================== RULE CHECK ====================
+function checkRules(blocks){
+  const teacherText=blocks.filter(b=>b.role==='teacher').map(b=>b.content).join('');
+  const checks=[];
+
+  rules.forEach(r=>{
+    let found=teacherText.includes(r.text);
+    let evidence='';
+    if(found){
+      const idx=teacherText.indexOf(r.text);
+      const s=Math.max(0,idx-12), e=Math.min(teacherText.length,idx+r.text.length+12);
+      evidence=teacherText.slice(s,e);
+    }
+
+    if(r.type==='f'){
+      // Forbidden: found = BAD
+      checks.push({rule:r, passed:!found, evidence:found?`发现禁语: "${r.text}"`:'未检测到'});
+    } else {
+      checks.push({rule:r, passed:found, evidence:found?`..."${evidence}"...`:'未检测到'});
+    }
+  });
+
+  return checks;
+}
+
+// ==================== SUMMARY GENERATOR ====================
+function generateSummary(blocks, topicInfo, checks){
+  const teacherBlocks=blocks.filter(b=>b.role==='teacher');
+  const parentBlocks=blocks.filter(b=>b.role==='parent');
+  const teacherText=teacherBlocks.map(b=>b.content).join('');
+  const {topicOrder}=topicInfo;
+
+  // 1. Call overview
+  const totalTurns=blocks.length;
+  const teacherTurns=teacherBlocks.length;
+  const parentTurns=parentBlocks.length;
+  const firstTs=blocks[0]?.ts||'';
+  const lastTs=blocks[blocks.length-1]?.ts||'';
+
+  // 2. Call flow narrative
+  const flowParts=[];
+  const topicLabels={
+    '开场确认身份':'确认身份开场',
+    '了解成绩情况':'了解成绩',
+    '了解学科薄弱':'挖掘薄弱学科',
+    '了解辅导经历':'了解辅导经历',
+    '了解学习态度':'了解学习态度',
+    '分析学习问题':'分析学习问题',
+    '介绍课程':'介绍课程',
+    '转化引导':'转化引导',
+    '后续跟进':'安排后续跟进',
+    'APP/工具引导':'引导下载工具'
+  };
+
+  topicOrder.forEach(t=>{
+    const label=topicLabels[t]||t;
+    // Find first teacher block with this topic
+    const block=teacherBlocks.find(b=>b.topics&&b.topics.includes(t));
+    if(block){
+      // Summarize what happened in this stage
+      const snippet=block.content.length>60?block.content.slice(0,60)+'...':block.content;
+      flowParts.push({stage:label, snippet, topics:block.topics||[]});
+    }
+  });
+
+  // 3. Coverage analysis
+  const passed=checks.filter(c=>c.passed);
+  const failed=checks.filter(c=>!c.passed);
+
+  // 4. Generate text summary
+  let summary=`这通电话共${totalTurns}轮对话（老师${teacherTurns}轮，家长${parentTurns}轮）`;
+  if(firstTs&&lastTs){
+    try{
+      const t1=new Date('20'+firstTs.slice(2)),t2=new Date('20'+lastTs.slice(2));
+      const dur=Math.round((t2-t1)/1000);
+      if(dur>0) summary+=`，时长约${Math.floor(dur/60)}分${dur%60}秒`;
+    }catch(e){}
+  }
+  summary+='。\n\n';
+
+  summary+='【沟通脉络】\n';
+  if(flowParts.length>0){
+    summary+='老师按以下顺序推进：'+flowParts.map(f=>f.stage).join(' → ')+'。\n';
+  } else {
+    summary+='未检测到明确的沟通阶段。\n';
+  }
+
+  // Detailed stage analysis
+  summary+='\n【各阶段详情】\n';
+  flowParts.forEach((f,i)=>{
+    summary+=`${i+1}. ${f.stage}：`;
+    // Analyze this stage
+    if(f.stage.includes('成绩')){
+      summary+='老师询问了孩子的成绩情况。';
+    } else if(f.stage.includes('薄弱')){
+      summary+='老师进一步挖掘了具体薄弱的知识点和学习模块。';
+    } else if(f.stage.includes('辅导')){
+      summary+='老师了解了孩子之前的辅导班经历和效果。';
+    } else if(f.stage.includes('态度')){
+      summary+='老师询问了孩子对学习的态度和信心。';
+    } else if(f.stage.includes('分析')){
+      summary+='老师针对孩子的问题进行了分析。';
+    } else if(f.stage.includes('课程')){
+      summary+='老师介绍了课程安排和教学特色。';
+    } else if(f.stage.includes('转化')){
+      summary+='老师尝试引导家长报名或做进一步规划。';
+    } else if(f.stage.includes('跟进')){
+      summary+='老师安排了后续跟进计划。';
+    } else if(f.stage.includes('工具')){
+      summary+='老师引导家长下载或使用相关工具。';
+    } else {
+      summary+='完成了该阶段的沟通。';
+    }
+    summary+='\n';
+  });
+
+  // 5. Key findings
+  summary+='\n【关键发现】\n';
+  if(passed.length>0) summary+='做到：'+passed.map(c=>c.rule.text).join('、')+'。\n';
+  if(failed.length>0) summary+='缺失：'+failed.map(c=>c.rule.text).join('、')+'。\n';
+
+  // Forbidden word flags
+  const forbiddenFails=checks.filter(c=>c.rule.type==='f'&&!c.passed);
+  if(forbiddenFails.length>0){
+    summary+='\n【红线警告】\n';
+    forbiddenFails.forEach(c=>{summary+=`发现禁语"${c.rule.text}"，需关注。\n`;});
+  }
+
+  return {summary, flowParts, passed, failed, forbiddenFails, topicOrder};
+}
+
+// ==================== RENDER ====================
+function renderSingleResult(blocks, res){
+  const {summary,flowParts,passed,failed,forbiddenFails,topicOrder}=res;
+  const checks=res.checks;
+  const score=checks.length>0?Math.round(passed.length/checks.length*100):'-';
+  const scoreNum=typeof score==='number'?score:0;
+  const scoreClass=scoreNum>=80?'sc-h':scoreNum>=60?'sc-m':'sc-l';
+  const scoreLabel=scoreNum>=80?'优秀':scoreNum>=60?'合格':'不合格';
+
+  let h='';
+
+  // Score card
+  h+=`<div class="sc-card">
+    <div class="sc-circle ${scoreClass}">${score}</div>
+    <div style="flex:1">
+      <div style="font-size:14px;font-weight:600;margin-bottom:2px">${scoreLabel}</div>
+      <div style="font-size:12px;color:var(--g500)">通过 ${passed.length} 项 / 未通过 ${failed.length} 项${forbiddenFails.length>0?' / <span style="color:var(--danger)">红线 '+forbiddenFails.length+' 项</span>':''}</div>
+    </div>
+  </div>`;
+
+  // AI Summary
+  h+=`<div class="sec-title">通话总结</div>`;
+  h+=`<div class="sum-box">${summary.replace(/\n/g,'<br>')}</div>`;
+
+  // Red flags
+  if(forbiddenFails.length>0){
+    forbiddenFails.forEach(c=>{
+      h+=`<div class="flag">!! 发现禁语：${esc(c.rule.text)}</div>`;
+    });
+  }
+
+  // Topic coverage tags
+  if(getTopics().length>0){
+    const allTopics=getTopics();
+    h+=`<div class="sec"><div class="sec-title">阶段覆盖</div><div class="topic-tags">`;
+    allTopics.forEach(tp=>{
+      const hit=topicOrder.includes(tp.name);
+      h+=`<span class="tg ${hit?'tg-hit':'tg-miss'}">${hit?'✓':'✗'} ${tp.name}</span>`;
+    });
+    h+=`</div></div>`;
+  }
+
+  // Call flow detail
+  h+=`<div class="sec"><div class="sec-title">对话流程（${flowParts.length}个阶段）</div>`;
+  h+=`<div class="flow">`;
+  flowParts.forEach((f,i)=>{
+    h+=`<div class="flow-step">
+      <div class="flow-line"><div class="flow-dot teacher"></div>${i<flowParts.length-1?'<div class="flow-connector"></div>':''}</div>
+      <div class="flow-body">
+        <div class="flow-role teacher">${f.stage}</div>
+        <div class="flow-text">${esc(f.snippet)}</div>
+      </div>
+    </div>`;
+  });
+  h+=`</div></div>`;
+
+  // Rule check detail
+  if(checks.length>0){
+    h+=`<div class="sec"><div class="sec-title">规则检测明细</div>`;
+    const labels={t:'必说',f:'禁语',a:'动作'};
+    // Failed first
+    if(failed.length>0){
+      h+=`<div style="font-size:11px;color:var(--danger);font-weight:600;margin-bottom:6px">未通过 (${failed.length})</div>`;
+      failed.forEach(c=>{
+        h+=`<div class="cov-item"><div class="cov-icon cov-fail">&times;</div><div><div>[${labels[c.rule.type]}] ${esc(c.rule.text)}</div><div class="cov-ev">${esc(c.evidence)}</div></div></div>`;
+      });
+    }
+    if(passed.length>0){
+      h+=`<div style="font-size:11px;color:var(--success);font-weight:600;margin:8px 0 6px">已通过 (${passed.length})</div>`;
+      passed.forEach(c=>{
+        h+=`<div class="cov-item"><div class="cov-icon cov-pass">&#10003;</div><div><div>[${labels[c.rule.type]}] ${esc(c.rule.text)}</div><div class="cov-ev">${esc(c.evidence)}</div></div></div>`;
+      });
+    }
+    h+=`</div>`;
+  }
+
+  return h;
+}
+
+function renderBatchResults(results){
+  const avg=Math.round(results.reduce((s,r)=>s+r.score,0)/results.length);
+  const pass=results.filter(r=>r.score>=80).length;
+  const warn=results.filter(r=>r.score>=60&&r.score<80).length;
+  const fail=results.filter(r=>r.score<60).length;
+
+  // Most common failures
+  const failMap={};
+  results.forEach(r=>r.failed.forEach(c=>{failMap[c.rule.text]=(failMap[c.rule.text]||0)+1}));
+  const topFails=Object.entries(failMap).sort((a,b)=>b[1]-a[1]).slice(0,5);
+
+  let h='';
+  h+=`<div class="stats">
+    <div class="st"><div class="st-v">${results.length}</div><div class="st-l">总质检数</div></div>
+    <div class="st"><div class="st-v">${avg}</div><div class="st-l">平均得分</div></div>
+    <div class="st"><div class="st-v" style="color:var(--success)">${pass}</div><div class="st-l">优秀</div></div>
+    <div class="st"><div class="st-v" style="color:var(--warning)">${warn}</div><div class="st-l">合格</div></div>
+    <div class="st"><div class="st-v" style="color:var(--danger)">${fail}</div><div class="st-l">不合格</div></div>
+  </div>`;
+
+  if(topFails.length>0){
+    h+=`<div style="padding:12px;background:var(--danger-light);border-radius:var(--r);margin-bottom:14px">
+      <div style="font-size:12px;font-weight:600;color:var(--danger);margin-bottom:6px">高频缺失 TOP5</div>`;
+    topFails.forEach(([t,c],i)=>{
+      h+=`<div style="display:flex;gap:6px;font-size:12px;margin-bottom:2px"><span style="color:var(--danger);font-weight:600">${i+1}.</span><span style="flex:1">${esc(t)}</span><span style="color:var(--g500)">${c}条 (${Math.round(c/results.length*100)}%)</span></div>`;
+    });
+    h+=`</div>`;
+  }
+
+  // Table
+  h+=`<table class="bt"><thead><tr><th>#</th><th>得分</th><th>等级</th><th>通过</th><th>缺失</th><th>沟通阶段</th><th>主要问题</th></tr></thead><tbody>`;
+  results.forEach(r=>{
+    const lv=r.score>=80?'<span class="badge badge-p">优秀</span>':r.score>=60?'<span class="badge badge-w">合格</span>':'<span class="badge badge-f">不合格</span>';
+    const stages=r.topicOrder.slice(0,4).join('→')+(r.topicOrder.length>4?'...':'');
+    const issues=r.failed.slice(0,2).map(c=>c.rule.text).join('、')||'无';
+    h+=`<tr><td>${r.index}</td><td style="font-weight:600;color:${r.score>=80?'var(--success)':r.score>=60?'var(--warning)':'var(--danger)'}">${r.score}</td><td>${lv}</td><td style="color:var(--success)">${r.passed.length}</td><td style="color:var(--danger)">${r.failed.length}</td><td style="font-size:11px;color:var(--g500)">${esc(stages)}</td><td style="font-size:11px;color:var(--g500)">${esc(issues)}</td></tr>`;
+  });
+  h+=`</tbody></table>`;
+
+  return h;
+}
+
+// ==================== MAIN RUN ====================
+function run(){
+  const text=$('transcriptInput').value.trim();
+  if(!text){alert('请粘贴对话文本');return;}
+
+  const isBatch=$('batchCb').checked;
+  allResults=[];
+
+  if(isBatch){
+    const chunks=text.split(/\n={3,}\n/).map(s=>s.trim()).filter(Boolean);
+    chunks.forEach((chunk,idx)=>{
+      const blocks=parseTranscript(chunk);
+      if(blocks.length===0)return;
+      const topicInfo=detectTopics(blocks);
+      const checks=checkRules(blocks);
+      const summaryInfo=generateSummary(blocks,topicInfo,checks);
+      const passed=checks.filter(c=>c.passed);
+      const failed=checks.filter(c=>!c.passed);
+      const score=checks.length>0?Math.round(passed.length/checks.length*100):100;
+      allResults.push({index:idx+1,blocks,checks,topicInfo,...summaryInfo,score,passed,failed});
+    });
+  } else {
+    const blocks=parseTranscript(text);
+    if(blocks.length===0){alert('未能解析到对话内容，请检查格式');return;}
+    const topicInfo=detectTopics(blocks);
+    const checks=checkRules(blocks);
+    const summaryInfo=generateSummary(blocks,topicInfo,checks);
+    const passed=checks.filter(c=>c.passed);
+    const failed=checks.filter(c=>!c.passed);
+    const score=checks.length>0?Math.round(passed.length/checks.length*100):100;
+    allResults.push({index:1,blocks,checks,topicInfo,...summaryInfo,score,passed,failed});
+  }
+
+  renderAll();
+}
+
+function renderAll(){
+  $('resPanel').classList.add('show');
+  const body=$('resBody');
+
+  if(allResults.length===0){body.innerHTML='<div style="text-align:center;padding:30px;color:var(--g400)">未解析到有效对话</div>';return;}
+
+  if(allResults.length===1){
+    $('resTitle').textContent='分析结果';
+    body.innerHTML=renderSingleResult(allResults[0].blocks, allResults[0]);
+  } else {
+    $('resTitle').textContent=`分析结果（${allResults.length}条）`;
+    body.innerHTML=renderBatchResults(allResults);
+  }
+}
+
+function hideRes(){$('resPanel').classList.remove('show');allResults=[];}
+
+// ==================== EXPORT ====================
+function exportCSV(){
+  if(!allResults.length){alert('请先执行分析');return;}
+  const topicNames=getTopics().map(t=>t.name);
+  const headers=['序号','得分','等级','通过数','缺失数',...topicNames,...rules.map(r=>`[${r.type}]${r.text}`)];
+  const rows=allResults.map(r=>{
+    const row=[r.index,r.score,r.score>=80?'优秀':r.score>=60?'合格':'不合格',r.passed.length,r.failed.length];
+    topicNames.forEach(t=>row.push(r.topicOrder.includes(t)?'是':'否'));
+    r.checks.forEach(c=>row.push(c.passed?'通过':'未通过'));
+    return row;
+  });
+  const csv='\uFEFF'+[headers,...rows].map(r=>r.join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=`质检结果_${new Date().toISOString().slice(0,10)}.csv`;a.click();
+}
+
+// ==================== DEMO ====================
+function loadDemo(){
+  // Set rules
+  rules=[
+    {id:++rid,type:'t',text:'成绩'},{id:++rid,type:'t',text:'薄弱'},
+    {id:++rid,type:'t',text:'长期班'},{id:++rid,type:'t',text:'家长会'},
+    {id:++rid,type:'t',text:'分班考'},
+    {id:++rid,type:'a',text:'了解学习情况'},
+    {id:++rid,type:'a',text:'推荐课程'},
+    {id:++rid,type:'a',text:'引导下载'},
+    {id:++rid,type:'a',text:'安排后续跟进'},
+    {id:++rid,type:'f',text:'保证提分'},
+    {id:++rid,type:'f',text:'作业帮'}
+  ];
+  renderRules();
+  $('topicConfig').value=DEFAULT_TOPICS;
+
+  // Load real transcript
+  $('transcriptInput').value=`2026-08-18 20:24:24
+好课辅导王老师
+喂是雨欣家长。
+学生
+2026-08-18 20:24:25
+吗啊是的。
+2026-08-18 20:24:27
+好课辅导王老师
+诶我这边看到您刚刚给老师发微信了老师了解一下孩子他那个成绩是，呃说一直都这样还是之前的话成绩比较好他掉了呀因为他这个英语这一块，是五十七分还是他妈妈打错了。
+学生
+2026-08-18 20:24:39
+呀是五十七分的英语。
+2026-08-18 20:24:44
+好课辅导王老师
+啊就是就是考五十七是吧我还以为是妈妈发发这个时候发错了呢他这英语这一块是一直都很弱还是说，成绩下降了。
+学生
+2026-08-18 20:24:53
+英语一直很弱。
+2026-08-18 20:24:56
+好课辅导王老师
+那咱们现在也是小升初的一个孩子了妈妈在这个暑假有没有给他找过其他的辅导班呀。
+学生
+2026-08-18 20:25:04
+咱了下没没效果学的东西。
+2026-08-18 20:25:09
+好课辅导王老师
+哦，也就是说孩子，他现在对英语这一块，他是怎么样的一个态度呀他是说，想学学不会还是说有点厌学抵触呢。
+学生
+2026-08-18 20:25:18
+还是记不住单词。
+2026-08-18 20:25:20
+好课辅导王老师
+哦单词这块出问题了是吧同学现在有没有在旁边啊老师那问一下他英语是怎么给自己规划的。
+学生
+2026-08-18 20:25:26
+现在他没在在出去了。
+2026-08-18 20:25:28
+好课辅导王老师
+啊出去了是吧平时学习这一块是妈妈在负责吗，啊，嗯都是妈妈在负责然后，呃之前有没有给孩子上过我们这边的课呀因为我们这次的课有英语课到时候老师来给孩子去详细讲解一下英语这一块到底怎么来背单。
+学生
+2026-08-18 20:25:42
+词没有。
+2026-08-18 20:25:44
+好课辅导王老师
+没有上过是吧到时候因为我们第一节课有一个家长会妈妈你到时候有没有时间来参加呀，六点半，下午六点半，周四。
+学生
+2026-08-18 20:25:54
+周四现在今天星期周二。
+2026-08-18 20:25:57
+好课辅导王老师
+对今天周二然后也就是后天晚上六点半有一个家长会可能家长都会来参加，在一个家长会里面的话老师主要讲一些，呃这个阶段孩子怎么提高，包括数学题怎么来解英语单词怎么来背会讲一些比较经典的题目和知识点。
+学生
+2026-08-18 20:26:15
+就是跟家长讲一下。
+2026-08-18 20:26:17
+好课辅导王老师
+对一方面的话是让孩子你和孩子一起听的话孩子有一个自信心第二的话，呃妈妈也可以听听咱老师讲的到底好不好对吧。
+学生
+2026-08-18 20:26:26
+如果说他记不住就是也不会读。
+2026-08-18 20:26:30
+好课辅导王老师
+哦那音标他学的怎么样他小学的时候，是说这个英语这一块他学的比较晚还是说他学的效果一直都不好呀。
+学生
+2026-08-18 20:26:38
+一直反正学反正不怎么不怎。
+2026-08-18 20:26:43
+好课辅导王老师
+样，那他自己的学习态度呢他愿意学是学不会很努力还是说就是压根不想学抵触呢。
+学生
+2026-08-18 20:26:50
+英语他们学不会他也没那个信心不不想学。
+2026-08-18 20:26:54
+好课辅导王老师
+哦没自信行那老师了解了他你看老师给你分析一下，英语这个科目需要多积累多背诵，他如果说平时记的单词他没有好方法就记不住的话，他没有信心然后考试的时候试卷他也不会做题目的话少了一个单词他也读不懂，他他这个单词包括那个句子他读起来怎么样他读的标不准呀妈妈平时有没有就是，检查一些。
+学生
+2026-08-18 20:27:17
+读的标不标准我也不懂没懂。
+2026-08-18 20:27:22
+好课辅导王老师
+行然后在那个暑假的话给他去找了多长时间的一个提高班。
+学生
+2026-08-18 20:27:26
+呀十几天吧十来天吧。
+2026-08-18 20:27:31
+好课辅导王老师
+十十几天的一个辅导班是吧，因为是这样的呃咱们辅导的话主要是看一个效果咱妈妈给他找这个辅导班孩子听起来他自己感觉怎么样有没有提高的一个效果。
+学生
+2026-08-18 20:27:44
+没有他没在手机网上没没没搞过。
+2026-08-18 20:27:48
+好课辅导王老师
+哦也没也没有一个很好的效果是吧那咱们这次课的话刚好有这个期北的老师带孩子去讲一些怎么去背单词怎么去记语法，然后孩子的话如果让他跟着咱们这个课能做提高的话妈妈考不考虑给他规划一下后面的长期课呀，就是说孩子他这个英语分老师有信心把他带上去，到初中的话也能保证他英语能考一个比如说不是很高了最起码考个一百一十分左右吧咱妈妈的话怎么给孩子考虑呢。
+学生
+2026-08-18 20:28:22
+提上这边再说吧。
+2026-08-18 20:28:23
+好课辅导王老师
+啊先看一下效果是吧因为咱们老师和家长的话肯定是，第一个的话就看效果孩子的话他现在对除了英语其他科目有一个什么样的态度他其他科目感觉怎么样他满不满意。
+学生
+2026-08-18 20:28:35
+语文是阅读方面。
+2026-08-18 20:28:37
+好课辅导王老师
+啊对语文阅读很很正常很多同学都有这个原因语文阅读数学计算英语的话就是单词对不对，嗯，嗯那之前的话你有没有给他找过像我们这种线上课听的怎么。
+学生
+2026-08-18 20:28:48
+样没没找过。
+2026-08-18 20:28:50
+好课辅导王老师
+也没找过那这次的话妈妈是在哪里给他找咱们这个课的呀。
+学生
+2026-08-18 20:28:56
+我没找你们的电话打进来。
+2026-08-18 20:29:00
+好课辅导王老师
+哦是可能之前有一些资料或者是上过一些书本是吧对吧你。
+学生
+2026-08-18 20:29:04
+打这个电话的实在也多。
+2026-08-18 20:29:07
+好课辅导王老师
+哦，行平时可能因为孩子的话他现在就需要做一个提高了所以说平时可能有很多家长可能那个老师，都让他带着孩子去做提高所以说这一块老师也能理解，平时学习是妈妈来负责的英语这一块的话妈妈应该多多少少也了解一些，呃孩子的话他那个大大招魔方是下载过了吧。
+学生
+2026-08-18 20:29:28
+下载什么大招。
+2026-08-18 20:29:30
+好课辅导王老师
+魔方孩子上课用的软件我看你今天下午的话好像下载了一点多的时候下载的是吗孩子下载了吗，下载了，下载了是吧行回头的话你可以就是把那个上课的位置啊发给老师跟您核对一下这样的话不会耽误孩子上课，在我们下就是后天上课的这个时间段孩子有没有其他的学习安排呀。
+学生
+2026-08-18 20:29:50
+没有。
+2026-08-18 20:29:51
+好课辅导王老师
+就是他嗯你说。
+学生
+2026-08-18 20:29:54
+因没因没作业他也没目标啊要他搞兴反正英语他不认识啊。
+2026-08-18 20:30:00
+好课辅导王老师
+嗯，那老师给你简单说一下吧咱们这次的课程安排，嗯除了第一节课家长会之后的话就是语数外三科都有课，然后还有一个科学科学的妈妈有没有带他去做一个了解呀。
+学生
+2026-08-18 20:30:13
+科学。
+2026-08-18 20:30:14
+好课辅导王老师
+对因为有些地方的话叫物理化学，都是一样的知识点，没有没有是吧因为我们这个课刚好有嘛所以说可带着孩子做一个预习和接触孩子的话他现在不在家他今天晚上。
+学生
+2026-08-18 20:30:26
+吗哦这几天可能不得回来。
+2026-08-18 20:30:29
+好课辅导王老师
+啊这几天都不回来咱们后天就要上课。
+学生
+2026-08-18 20:30:31
+了，嗯，你不是说那直播，怎么也有回放的吗？
+2026-08-18 20:30:38
+好课辅导王老师
+啊对这个课是有回放但是咱们当时如果说直播的话老师可以在，对吧在那个课堂里面给孩子进行一个互动呀孩子的学习效果更好一些，如果看回放的话我感觉孩子容易，产生一个枯燥的情绪，就像是，呃在网上上课一样他可能感觉这个没有太多的一个趣味性，孩子他什么时候能回来呀。
+学生
+2026-08-18 20:31:02
+他也要等几天哦？
+2026-08-18 20:31:04
+好课辅导王老师
+呃现在的话老师看一下时间今天是十八号了他大概需要几天的你跟老师说一下。
+学生
+2026-08-18 20:31:10
+也到十四号。
+2026-08-18 20:31:12
+好课辅导王老师
+二十四号。
+学生
+2026-08-18 20:31:14
+嗯。
+2026-08-18 20:31:15
+好课辅导王老师
+啊那二十四号的话他一天的课都上不了我们的课是二十到二十三号啊。
+学生
+2026-08-18 20:31:20
+二十二对十到二十三号。
+2026-08-18 20:31:24
+好课辅导王老师
+对我们是二十到二十三号，孩子现在是在外面旅游还是在走亲戚啊。
+学生
+2026-08-18 20:31:31
+在走亲戚。
+2026-08-18 20:31:32
+好课辅导王老师
+在走亲戚那他有没有自己的手机呢如果有的话老师可以把这个课安排在他手机上他在外面也可以听课。
+学生
+2026-08-18 20:31:40
+曾新加还是发给你接。
+2026-08-18 20:31:43
+好课辅导王老师
+啊啊您说什么。
+学生
+2026-08-18 20:31:45
+是。
+学生
+2026-08-18 20:31:48
+八十有是有个，那是重把它加进来还是，就是发发个链接。
+2026-08-18 20:31:55
+好课辅导王老师
+啊不是不是我们上课的话在大招魔方里面上课，如果说孩子有自己的手机的话您可以把电话号码给我我跟他说一下这个课怎么上软件怎么下下完之后我给他绑定一下就可以了，虽然说孩子现在不在家到时候老师会盯着他学习的把上课的一个情况做了几个题目听了多长时间老师反馈到您的微信上到您到时候的话虽然说您和孩子不在一块儿您也知道他这个课听的怎么样，能理解吧，嗯，嗯这个孩子的话他有自己的手机和微信是吧。
+学生
+2026-08-18 20:32:23
+没有就是有大人的。
+2026-08-18 20:32:25
+好课辅导王老师
+哦有大人那是他的呃亲戚是。
+学生
+2026-08-18 20:32:28
+吗他跟他爸上。
+2026-08-18 20:32:32
+好课辅导王老师
+哦他和他爸爸在一块呀，哦那就这样吧，呃你把爸爸的手机给我我跟爸爸说一下怎么上课回头让爸爸给他操作一下就行了好不好。
+学生
+2026-08-18 20:32:41
+他也搞不懂太复杂了我搞不懂。
+2026-08-18 20:32:44
+好课辅导王老师
+没关系我可我可以和同学说同学的话肯定会上课呀对不对没事。
+学生
+2026-08-18 20:32:50
+嗯这个就不用了你太忙，看明天后天看我，也是这样。
+2026-08-18 20:32:57
+好课辅导王老师
+呃如果说您明天后天的话想带孩子去做提高，因为现在马上上初中了嘛他如果说能做提高的话你尽量还是让他回来听一下这个课嘛，咱们这个课的话也是，没有其他的一个费用而且都是清北的老师给孩子讲课，好吧，我到时候就。
+学生
+2026-08-18 20:33:14
+就上这这几天课二十号到二十三号。
+2026-08-18 20:33:17
+好课辅导王老师
+对一共是八节课嘛咱们这个课的话不是说讲书本上知识点，咱们老师主要是给孩子整理了一些比较经典的题目和知识点带孩子去学习，让孩子掌握一个好的学习方法和技巧，能理解吧，嗯嗯，对，如果说孩子他现在在外面离得不是很远的话呃老师建议您可以把他接回来去听一下这个课程，或者是说老师后面跟您联系的话把那个爸爸的手机也添加一下然后老师和爸爸说怎么上课到时候一定要让孩子来听这个课程，因为老师这边的话他是老师班里的孩子我是他的班主任我要对他负责嘛，只有他学的好的话我这个班里的同学的一个整体氛围才会比较好对吧，嗯好，嗯然后今天晚上的话您等会儿可以给孩子说一下如果说呃你看看怎么安排是让孩子回来上课还是说我去给孩子去把课程给他准备一下好吧我明天再给你打电话可以吧。
+学生
+2026-08-18 20:34:10
+二十号我可能二十一看到。
+2026-08-18 20:34:13
+好课辅导王老师
+二十二号。
+学生
+2026-08-18 20:34:16
+我二十一二十二二十二号可以上不。
+2026-08-18 20:34:19
+好课辅导王老师
+二十二号二十二号可以啊，但是你看，咱们前面的话是数学课你到二十二号的话他就上了一个，他就丢了两节数学课了咱们数学课本身不是很多只有三节课，你到二十二号的话就是。
+学生
+2026-08-18 20:34:34
+这几天的你，我为互动啊，我这次看看那个直播回回回回放可以了。
+2026-08-18 20:34:41
+好课辅导王老师
+啊看回回放是吧啊嗯那也就是说他十。
+学生
+2026-08-18 20:34:45
+保存的吗？
+2026-08-18 20:34:46
+好课辅导王老师
+啊也有但是老师跟你说实话这个效果没有直播课听起来好，所以说如果是条件允许的情况下咱们尽量让孩子去听直播能理解吧。
+学生
+2026-08-18 20:34:59
+后。
+2026-08-18 20:35:00
+好课辅导王老师
+孩子现在和您不在一个城市吗？
+学生
+2026-08-18 20:35:03
+哦，大概，嗯，有几十公里了。
+2026-08-18 20:35:11
+好课辅导王老师
+哦有几十公里路是吧，嗯行没关系我的话您可以就是说把呃爸爸的那个手机号给我我和爸爸说一下因为上课的话本身是一件好事，咱们不要说因为一点下载软件这个麻烦就让孩子去不听了这样的话其实说效果不是很好咱们听那个回放的话就相当于你让孩子去把别人听过的课听一遍这样的话效果不是很好，咱们老师的话老师不怕麻烦因为老师想对孩子负责想让他把这几节课全部听一下到时候的话有一个分班考咱们孩子如果说在初一之前这个分班考考的很好的话，咱们也能分到一个优秀的班级里面老师老师班主任的话也会强迫调咱们家孩子的，说说不好听一点如果说他考的不好他到时候分到一个弱的班级里，到时候身边的孩子都不学习咱们同学怎么学呢对不对天天带着他去玩，到时候他身边的这个环境都被污染掉了他想学的话也没有这个心情了，因为，嗯咱们这个分班考呀他是考的初一的知识点咱们这个课刚好有，他不是说考六年级的知识点他考初一的大部分知识点都是没学过的能理解吧家。
+学生
+2026-08-18 20:36:11
+长哦哦嗯。
+2026-08-18 20:36:14
+好课辅导王老师
+对所以说您可以把爸爸的微信推给老师老师就直接加他微信就行了这样的话你也放心一点。
+学生
+2026-08-18 20:36:21
+可以不这我等一下跟他商量一下看明天后天我会过。
+2026-08-18 20:36:24
+好课辅导王老师
+去，啊也可以也可以行那您等会儿的话和爸爸和孩子多商量一下然后我这边的课程的话也给孩子准备好明天的话我跟您联系好吧。
+学生
+2026-08-18 20:36:33
+好好。
+2026-08-18 20:36:33
+好课辅导王老师
+好诶好嘞家长那咱们就先这样说啊后面如果说你有疑问都可以随时给老师打电话发微信好吧。
+学生
+2026-08-18 20:36:40
+好的嗯。
+2026-08-18 20:36:40
+好课辅导王老师
+好嘞那咱们这样再见。`;
+
+  // Auto run
+  run();
+}
+
+// ==================== UTILS ====================
+function esc(s){return s?s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'):'';}
+
+// Init
+$('topicConfig').value=DEFAULT_TOPICS;
+renderRules();
+$('batchCb').addEventListener('change',function(){
+  $('hintSingle').style.display=this.checked?'none':'block';
+  $('hintBatch').style.display=this.checked?'block':'none';
+});
+</script>
+</body>
+</html>
